@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "signbridge-studio"
+version = "1.0.0"
+description = "SignBridge Studio — Bidirectional ASL Subtitles & Accessible Meeting Hub powered by Sign-Speak IRIS 5"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+signbridge-server = "signbridge.server:main"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+filterwarnings = ["error"]

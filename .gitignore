@@ -1,0 +1,6 @@
+.round6-backup/
+.signspeak_key
+__pycache__/
+*.pyc
+.pytest_cache/
+artifacts/

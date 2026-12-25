@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1220'/%3E%3Crect x='4' y='4' width='56' height='56' rx='10' fill='none' stroke='%2338bdf8' stroke-width='4'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-family='sans-serif' font-size='28' font-weight='700' fill='%2338bdf8'%3ESB%3C/text%3E%3C/svg%3E" />
+  <title>SignBridge Studio — Bidirectional ASL Subtitles &amp; Accessible Meeting Hub (IRIS 5)</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --surface: #121b2e;
+      --surface-2: #18243d;
+      --border: #2a3a5c;
+      --text: #f3f6fc;
+      --muted: #b6c4df;
+      --accent: #38bdf8;
+      --accent-strong: #0ea5e9;
+      --accent-ink: #04131f;
+      --success: #34d399;
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --radius: 12px;
+      --font-scale: 1;
+    }
+    html.high-contrast {
+      --bg: #000000;
+      --surface: #0a0a0a;
+      --surface-2: #141414;
+      --border: #ffffff;
+      --text: #ffffff;
+      --muted: #e5e5e5;
+      --accent: #ffea00;
+      --accent-strong: #ffd000;
+      --accent-ink: #000000;
+      --success: #00ff88;
+      --warn: #ffea00;
+      --danger: #ff5c5c;
+    }
+    html.reduced-motion *, html.reduced-motion *::before, html.reduced-motion *::after {
+      transition: none !important;
+      animation: none !important;
+      scroll-behavior: auto !important;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: calc(16px * var(--font-scale));
+      line-height: 1.55;
+      overflow-x: hidden;
+    }
+    a { color: var(--accent); }
+    :focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 0;
+      background: var(--accent);
+      color: var(--accent-ink);
+      padding: 0.6rem 1rem;
+      font-weight: 700;
+      z-index: 1000;
+    }
+    .skip-link:focus { left: 0.75rem; top: 0.75rem; border-radius: 8px; }
+
+    .container {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 1rem;
+    }
+
+    .mode-banner {
+      background: var(--surface-2);
+      border-bottom: 2px solid var(--warn);
+      padding: 0.6rem 1rem;
+      font-size: 0.9rem;
+    }
+    .mode-banner.live {
+      border-bottom-color: var(--success);
+    }
+    .mode-banner-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+    .badge-warn { background: var(--warn); color: #1a1200; }
+    .badge-ok { background: var(--success); color: #022114; }
+    .badge-accent { background: var(--accent); color: var(--accent-ink); }
+    .badge-muted { background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); }
+
+    header.app-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 1rem 0 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.55rem;
+      line-height: 1.2;
+    }
+    .brand p {
+      margin: 0.25rem 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    .a11y-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      align-items: center;
+    }
+
+    button, select, input, textarea {
+      font: inherit;
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.48rem 0.75rem;
+      max-width: 100%;
+    }
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+    button.primary:hover { background: var(--accent-strong); }
+    button.small { padding: 0.32rem 0.58rem; font-size: 0.84rem; }
+    button[aria-pressed="true"] {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+
+    nav.tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin: 1rem 0;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.75rem;
+    }
+    nav.tabs button[role="tab"] {
+      background: var(--surface);
+      padding: 0.55rem 0.95rem;
+    }
+    nav.tabs button[role="tab"][aria-selected="true"] {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+
+    .error-banner {
+      display: none;
+      margin: 0.75rem 0 0;
+      padding: 0.75rem 0.9rem;
+      border: 1px solid var(--danger);
+      border-left-width: 5px;
+      border-radius: var(--radius);
+      background: rgba(248, 113, 113, 0.12);
+      color: var(--text);
+      overflow-wrap: anywhere;
+    }
+    .error-banner.visible { display: block; }
+    .error-banner strong { color: var(--danger); }
+    .error-banner .row { margin-top: 0.5rem; }
+    .empty-note {
+      padding: 0.75rem;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      color: var(--muted);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+      gap: 1rem;
+      align-items: start;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+    @media (max-width: 860px) {
+      .grid-2, .grid-3 { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .card h2, .card h3 {
+      margin: 0 0 0.65rem;
+      font-size: 1.1rem;
+      line-height: 1.3;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      margin-bottom: 0.85rem;
+    }
+    .field label {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .kpi-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.7rem;
+      min-width: 0;
+    }
+    .kpi-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .kpi-value {
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin-top: 0.15rem;
+    }
+
+    .segment-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      margin-top: 0.75rem;
+    }
+    .segment-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem;
+      min-width: 0;
+    }
+    .segment-item.corrected {
+      border-color: var(--success);
+    }
+    .segment-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.4rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+    .segment-text {
+      margin: 0 0 0.5rem;
+      font-size: 1rem;
+    }
+
+    .code-preview {
+      background: #070d18;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.82rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 240px;
+      overflow-y: auto;
+      margin: 0.5rem 0 0;
+    }
+
+    .audit-list, .summary-list {
+      margin: 0.4rem 0 0;
+      padding-left: 1.15rem;
+    }
+    .audit-list li, .summary-list li {
+      margin-bottom: 0.35rem;
+    }
+
+    .camera-stage {
+      background: #070d18;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      text-align: center;
+      min-height: 180px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+    }
+    video#cameraPreview {
+      width: 100%;
+      max-width: 480px;
+      border-radius: 8px;
+      display: none;
+      background: #000;
+    }
+
+    .status-toast {
+      margin-top: 0.65rem;
+      padding: 0.55rem 0.75rem;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border-left: 4px solid var(--accent);
+      font-size: 0.88rem;
+      min-height: 1.5rem;
+    }
+
+    footer {
+      margin-top: 2rem;
+      padding: 1rem 0 1.5rem;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.84rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#mainContent">Skip to main content</a>
+
+  <div id="modeBanner" class="mode-banner" role="status" aria-live="polite">
+    <div class="mode-banner-inner">
+      <div>
+        <span id="modeBadge" class="badge badge-warn">DEMO_REPLAY</span>
+        <span id="modeText">DEMO_REPLAY — Plug in SIGN_SPEAK_API_KEY (server) or a Publishable Key (s8k_pk_...) below for live Sign-Speak IRIS 5 API.</span>
+      </div>
+      <span class="badge badge-muted">Sign-Speak REST API v1 • OpenAPI 3.2.0</span>
+    </div>
+  </div>
+
+  <div class="container">
+    <header class="app-header">
+      <div class="brand">
+        <h1>SignBridge Studio</h1>
+        <p>Bidirectional ASL Subtitles (SRT/VTT), Deaf-in-the-Loop Correction &amp; Accessible Meeting Hub — Built for The IRIS 5 Hackathon</p>
+      </div>
+      <div class="a11y-toolbar" aria-label="Accessibility controls">
+        <button id="btnFontDown" type="button" class="small" aria-label="Decrease font size">A-</button>
+        <button id="btnFontReset" type="button" class="small" aria-label="Reset font size">A</button>
+        <button id="btnFontUp" type="button" class="small" aria-label="Increase font size">A+</button>
+        <button id="btnContrast" type="button" class="small" aria-pressed="false">High Contrast</button>
+        <button id="btnMotion" type="button" class="small" aria-pressed="false">Reduced Motion</button>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Studio workspaces">
+      <button id="tab-subtitles" type="button" role="tab" aria-selected="true" aria-controls="panel-subtitles">
+        1. ASL → Subtitles Studio
+      </button>
+      <button id="tab-meeting" type="button" role="tab" aria-selected="false" aria-controls="panel-meeting">
+        2. Bidirectional Meeting Hub
+      </button>
+      <button id="tab-realtime" type="button" role="tab" aria-selected="false" aria-controls="panel-realtime">
+        3. Live Camera &amp; API Config
+      </button>
+    </nav>
+
+    <main id="mainContent">
+      <!-- TAB 1: ASL TO SUBTITLES STUDIO -->
+      <section id="panel-subtitles" class="tab-panel active" role="tabpanel" aria-labelledby="tab-subtitles">
+        <div class="grid-2">
+          <div class="card">
+            <h2>IRIS 5 ASL Recognition Setup</h2>
+            <div class="field">
+              <label for="scenarioSelect">Sample Scenario (Deterministic DEMO_REPLAY)</label>
+              <select id="scenarioSelect">
+                <option value="product_standup">Accessible Engineering Standup (ASL Product Lead)</option>
+                <option value="medical_intake">Clinic Appointment Intake (Low-Confidence Review Demo)</option>
+                <option value="classroom_lecture">University Seminar Q&amp;A (ASL Student)</option>
+                <option value="empty_signing">Edge Case: Clip With No Detected Signing (0 captions)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="modelSelect">Sign-Speak IRIS 5 Model</label>
+              <select id="modelSelect">
+                <option value="iris.5.glance" selected>iris.5.glance — Balanced default (79.9 short / 67.35 long BLEURT, 1.91s)</option>
+                <option value="iris.5.view">iris.5.view — Highest short-utterance accuracy (80.7 BLEURT, 2.09s)</option>
+                <option value="iris.5.gaze">iris.5.gaze — Highest long-form video accuracy (68.36 BLEURT, 3.37s)</option>
+                <option value="iris.5.glimpse">iris.5.glimpse — Fastest interim captions (75.1 BLEURT, 0.86s)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="hintInput">Domain Context Hint (optional <code>hint</code> field)</label>
+              <input id="hintInput" type="text" value="software engineering sprint release WCAG captions API" placeholder="e.g. medical dosage prescription clinic" />
+            </div>
+            <div class="field">
+              <label for="videoUrlInput">HTTPS ASL Video URL (used in Live Mode via <code>POST /v1/sign/translations</code>)</label>
+              <input id="videoUrlInput" type="url" placeholder="Paste an HTTPS ASL video URL" />
+            </div>
+            <div class="field">
+              <label for="videoFileInput">Or Upload a Local ASL Video (Live server mode streams it to <code>POST /v1/files</code>, <code>purpose</code> before <code>file</code>)</label>
+              <input id="videoFileInput" type="file" accept="video/*,audio/*" />
+              <div id="fileGuardStatus" class="status-toast" role="status" aria-live="polite">No file selected. Large files are size-checked before upload.</div>
+            </div>
+            <div class="row">
+              <button id="btnRunTranslate" type="button" class="primary">Run ASL → Subtitles</button>
+              <button id="btnDownloadSrt" type="button">Download .SRT</button>
+              <button id="btnDownloadVtt" type="button">Download .VTT</button>
+              <button id="btnDownloadMd" type="button">Download .MD</button>
+              <button id="btnDownloadJson" type="button">Download .JSON</button>
+            </div>
+            <div id="translateStatus" class="status-toast" role="status" aria-live="polite">
+              Ready. Click "Run ASL → Subtitles" or edit any segment inline to test Deaf-in-the-loop feedback.
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>WCAG / DCMP Caption QA &amp; Timeline</h2>
+            <div class="grid-3" aria-label="Caption quality metrics">
+              <div class="kpi-box">
+                <div class="kpi-label">Request Confidence</div>
+                <div id="kpiConfidence" class="kpi-value">91%</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">Avg Reading Speed</div>
+                <div id="kpiCps" class="kpi-value">13.8 CPS</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">WCAG Caption Score</div>
+                <div id="kpiScore" class="kpi-value">100 / 100</div>
+              </div>
+            </div>
+
+            <div style="margin-top:0.85rem;">
+              <h3>Caption Audit Flags</h3>
+              <ul id="auditList" class="audit-list"></ul>
+            </div>
+
+            <div style="margin-top:0.85rem;">
+              <h3>Timed Segments (Click Edit to Correct &amp; Send <code>POST /v1/feedback</code>)</h3>
+              <div id="segmentList" class="segment-list"></div>
+            </div>
+
+            <div style="margin-top:0.9rem;">
+              <h3>Live SRT / WebVTT Preview</h3>
+              <div class="row">
+                <button id="btnPreviewSrt" type="button" class="small" aria-pressed="true">SRT</button>
+                <button id="btnPreviewVtt" type="button" class="small" aria-pressed="false">WebVTT</button>
+                <button id="btnPreviewMd" type="button" class="small" aria-pressed="false">Markdown</button>
+              </div>
+              <pre id="exportPreview" class="code-preview"></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: BIDIRECTIONAL MEETING HUB -->
+      <section id="panel-meeting" class="tab-panel" role="tabpanel" aria-labelledby="tab-meeting">
+        <div class="grid-2">
+          <div class="card">
+            <h2>Hearing Participant → ASL Avatar (<code>POST /v1/sign/generations</code>)</h2>
+            <div class="field">
+              <label for="replyText">Type Reply for Deaf Participant (Signed by 720p Avatar)</label>
+              <textarea id="replyText" rows="3" placeholder="e.g. Action item: Jordan will share the accessible slides before 5 PM.">Action item: Jordan will share the captioned slide deck before 5 PM today.</textarea>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="avatarSelect">Signing Avatar</label>
+                <select id="avatarSelect">
+                  <option value="avatar_maya_720p">Maya (Studio Neutral, 720p)</option>
+                  <option value="avatar_alex_720p">Alex (High-Contrast Dark, 720p)</option>
+                  <option value="avatar_jordan_720p">Jordan (Classroom Clear, 720p)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="bgSelect">Avatar Background</label>
+                <select id="bgSelect">
+                  <option value="original">Original Studio</option>
+                  <option value="solid">Solid High-Contrast (#0B1220)</option>
+                  <option value="transparent">Transparent Overlay</option>
+                </select>
+              </div>
+            </div>
+            <div class="row">
+              <button id="btnGenerateAvatar" type="button" class="primary">Generate ASL Avatar Reply</button>
+              <button id="btnSpeakTranscript" type="button">Speak ASL Transcript (<code>/v1/audio/speech</code>)</button>
+            </div>
+            <div id="avatarResult" class="status-toast" role="status" aria-live="polite">
+              Type a response and click "Generate ASL Avatar Reply" to append it to the bidirectional meeting timeline.
+            </div>
+
+            <div style="margin-top:1rem;">
+              <h3>Unified Bidirectional Transcript</h3>
+              <div id="meetingTimeline" class="segment-list"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Accessible Meeting Summary &amp; Action Items</h2>
+            <p style="color:var(--muted); margin-top:0; font-size:0.9rem;">
+              100% deterministic extraction from merged ASL Signer + Hearing Participant turns (zero hallucination, $0 cost).
+            </p>
+            <div class="grid-3" style="margin-bottom:0.85rem;">
+              <div class="kpi-box">
+                <div class="kpi-label">Total Turns</div>
+                <div id="sumTurns" class="kpi-value">0</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">ASL Turns</div>
+                <div id="sumAsl" class="kpi-value">0</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">Action Items</div>
+                <div id="sumActions" class="kpi-value">0</div>
+              </div>
+            </div>
+
+            <h3>Decisions</h3>
+            <ul id="decisionsList" class="summary-list"></ul>
+
+            <h3 style="margin-top:0.85rem;">Action Items</h3>
+            <ul id="actionsList" class="summary-list"></ul>
+
+            <h3 style="margin-top:0.85rem;">Open Questions</h3>
+            <ul id="questionsList" class="summary-list"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: LIVE CAMERA & API CONFIG -->
+      <section id="panel-realtime" class="tab-panel" role="tabpanel" aria-labelledby="tab-realtime">
+        <div class="grid-2">
+          <div class="card">
+            <h2>Live Camera &amp; IRIS 5 WebRTC Session</h2>
+            <p style="color:var(--muted); margin-top:0; font-size:0.9rem;">
+              Uses <code>POST /v1/realtime/client_secrets</code> (minting single-use <code>s8k_cs_...</code>) with
+              <code>iris.5.glimpse</code> interim captions (0.86s) and <code>iris.5.glance</code> final captions (1.91s).
+            </p>
+            <div class="camera-stage">
+              <video id="cameraPreview" autoplay muted playsinline></video>
+              <div id="cameraPlaceholder" style="color:var(--muted); font-size:0.9rem;">
+                Webcam preview is off. Click "Start Camera Preview" to test framing for ASL signing (15 or 30 FPS).
+              </div>
+              <div class="row">
+                <button id="btnStartCam" type="button" class="primary">Start Camera Preview</button>
+                <button id="btnStopCam" type="button">Stop Camera</button>
+                <button id="btnMintSecret" type="button">Inspect WebRTC Handshake</button>
+              </div>
+            </div>
+            <pre id="webrtcPreview" class="code-preview"></pre>
+          </div>
+
+          <div class="card">
+            <h2>Sign-Speak API Connection &amp; $100 Credit Meter</h2>
+            <div class="field">
+              <label for="byokKey">Optional Browser Publishable Key (<code>s8k_pk_...</code>, never put <code>s8k_sk_</code> in browser)</label>
+              <input id="byokKey" type="password" placeholder="s8k_pk_... (leave blank for DEMO_REPLAY)" autocomplete="off" />
+            </div>
+            <div class="row" style="margin-bottom:0.85rem;">
+              <button id="btnApplyKey" type="button" class="primary">Apply Publishable Key</button>
+              <button id="btnClearKey" type="button">Reset to DEMO_REPLAY</button>
+            </div>
+            <div id="byokErrorBanner" class="error-banner" role="alert" aria-live="assertive" hidden>
+              <strong id="byokErrorTitle">Key problem</strong>
+              <div id="byokErrorMsg"></div>
+              <div class="row">
+                <button id="btnBannerFallback" type="button" class="small">Fall Back to DEMO_REPLAY Now</button>
+              </div>
+            </div>
+            <div class="grid-3">
+              <div class="kpi-box">
+                <div class="kpi-label">API Mode</div>
+                <div id="usageMode" class="kpi-value">DEMO</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">Credits Left</div>
+                <div id="usageCredits" class="kpi-value">$98.66</div>
+              </div>
+              <div class="kpi-box">
+                <div class="kpi-label">Input Quota</div>
+                <div id="usageSeconds" class="kpi-value">89.3s</div>
+              </div>
+            </div>
+            <div class="status-toast" id="apiConfigStatus" role="status" aria-live="polite">
+              For full server-side live mode with <code>s8k_sk_...</code>, run <code>SIGN_SPEAK_API_KEY=s8k_sk_... python3 -m signbridge.server</code>.
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>SignBridge Studio • <a href="https://github.com/kentsmallt/signbridge-studio/blob/main/LICENSE">MIT License</a> • <a href="https://github.com/kentsmallt/signbridge-studio">Source on GitHub</a> • Zero-CDN WCAG-AA Build</span>
+      <span>Built for The IRIS 5 Hackathon (Sign-Speak API v1)</span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const DEMO_NOTICE = "DEMO_REPLAY — Plug in SIGN_SPEAK_API_KEY (server) or a Publishable Key (s8k_pk_...) for live Sign-Speak IRIS 5 API.";
+      const SIGN_SPEAK_BASE = "https://api.sign-speak.com/v1";
+
+      const SCENARIOS = {
+        product_standup: {
+          id: "product_standup",
+          hint: "software engineering sprint release WCAG captions API",
+          confidence: 0.91,
+          segments: [
+            { id: "seg_standup_01", start: 0.4, end: 5.6, text: "Good morning everyone. Today we are finalizing the v2.4 accessibility release." },
+            { id: "seg_standup_02", start: 5.9, end: 11.8, text: "We decided to ship live ASL captions for all customer support calls by Friday." },
+            { id: "seg_standup_03", start: 12.1, end: 18.0, text: "Action item: Maya will verify WebVTT export timing across mobile browsers by Thursday." },
+            { id: "seg_standup_04", start: 18.4, end: 23.7, text: "Action item: Alex will run the IRIS 5 benchmark with long-form support videos tomorrow." },
+            { id: "seg_standup_05", start: 24.1, end: 29.2, text: "Should we enable high-contrast subtitles by default for first-time users?" },
+            { id: "seg_standup_06", start: 29.6, end: 34.8, text: "Let us confirm the keyboard shortcuts before we close the sprint review." }
+          ],
+          hearing_replies: [
+            { id: "hear_standup_01", start: 35.4, end: 41.2, speaker: "Hearing Teammate (Text -> ASL Avatar)", text: "Agreed! We decided to enable high-contrast mode by default and add a quick toggle." }
+          ]
+        },
+        medical_intake: {
+          id: "medical_intake",
+          hint: "medical clinic prescription dosage allergy appointment",
+          confidence: 0.72,
+          segments: [
+            { id: "seg_med_01", start: 0.5, end: 6.2, text: "Hello, I have a follow-up appointment with Dr. Chen at two thirty today." },
+            { id: "seg_med_02", start: 6.6, end: 13.4, text: "My shoulder pain improved this week, but the evening medication causes mild dizziness." },
+            { id: "seg_med_03", start: 13.8, end: 20.5, text: "Can we check whether a lower dosage is safe before refilling the prescription?" },
+            { id: "seg_med_04", start: 21.0, end: 28.5, text: "Please send the written care summary to my patient portal after the visit." }
+          ],
+          hearing_replies: [
+            { id: "hear_med_01", start: 29.0, end: 35.2, speaker: "Clinic Nurse (Text -> ASL Avatar)", text: "Thank you for letting us know. Action item: Dr. Chen will review your dosage before any refill." }
+          ]
+        },
+        classroom_lecture: {
+          id: "classroom_lecture",
+          hint: "university seminar dataset BLEURT accessibility thesis",
+          confidence: 0.94,
+          segments: [
+            { id: "seg_edu_01", start: 0.3, end: 6.5, text: "Our study measured how live ASL captioning affects seminar participation rates." },
+            { id: "seg_edu_02", start: 6.9, end: 13.8, text: "When Deaf students could correct domain terms inline, transcript accuracy rose sharply." },
+            { id: "seg_edu_03", start: 14.2, end: 20.1, text: "We decided to publish the anonymized evaluation rubric under an open MIT license." },
+            { id: "seg_edu_04", start: 20.5, end: 26.0, text: "What additional classroom workflows would benefit most from bidirectional ASL tools?" }
+          ],
+          hearing_replies: [
+            { id: "hear_edu_01", start: 26.6, end: 32.0, speaker: "Seminar Professor (Text -> ASL Avatar)", text: "Action item: Sam will upload the SRT captions and slides to the course portal tonight." }
+          ]
+        }
+      };
+
+      SCENARIOS.empty_signing = {
+        id: "empty_signing",
+        hint: "",
+        confidence: null,
+        segments: [],
+        hearing_replies: []
+      };
+
+      const state = {
+        mode: "DEMO_REPLAY",
+        publishableKey: "",
+        fontScale: 1,
+        previewFormat: "srt",
+        translation: null,
+        hearingReplies: [],
+        camStream: null,
+        serverMode: null,
+        serverOnline: false,
+        maxUploadBytes: 512 * 1024 * 1024,
+        selectedFile: null
+      };
+
+      function pad(n, width) { return String(n).padStart(width, "0"); }
+      function safeNum(v, fallback) {
+        const n = Number(v);
+        return (v === null || v === undefined || v === "" || !isFinite(n)) ? (fallback || 0) : n;
+      }
+      function splitTs(sec) {
+        const totalMs = Math.max(0, Math.round(safeNum(sec, 0) * 1000));
+        const ms = totalMs % 1000;
+        const totalS = Math.floor(totalMs / 1000);
+        const s = totalS % 60;
+        const totalM = Math.floor(totalS / 60);
+        const m = totalM % 60;
+        const h = Math.floor(totalM / 60);
+        return { h, m, s, ms };
+      }
+      function fmtSrt(sec) { const t = splitTs(sec); return pad(t.h, 2) + ":" + pad(t.m, 2) + ":" + pad(t.s, 2) + "," + pad(t.ms, 3); }
+      function fmtVtt(sec) { const t = splitTs(sec); return pad(t.h, 2) + ":" + pad(t.m, 2) + ":" + pad(t.s, 2) + "." + pad(t.ms, 3); }
+
+      function wrapLines(text, maxChars) {
+        const words = String(text === null || text === undefined ? "" : text).trim().replace(/\s+/g, " ").split(" ").filter(Boolean);
+        if (!words.length) return "";
+        const lines = [];
+        let cur = [];
+        let len = 0;
+        for (const w of words) {
+          const add = cur.length ? w.length + 1 : w.length;
+          if (cur.length && len + add > maxChars) {
+            lines.push(cur.join(" "));
+            cur = [w];
+            len = w.length;
+          } else {
+            cur.push(w);
+            len += add;
+          }
+        }
+        if (cur.length) lines.push(cur.join(" "));
+        return lines.join("\n");
+      }
+
+      function buildSrt(segments) {
+        if (!segments || !segments.length) return "";
+        return segments.map(function (s, i) {
+          return (i + 1) + "\n" + fmtSrt(s.start) + " --> " + fmtSrt(s.end) + "\n" + wrapLines(s.text, 42);
+        }).join("\n\n") + "\n";
+      }
+
+      function buildVtt(segments, note) {
+        const out = ["WEBVTT", "", "NOTE " + note, ""];
+        for (const s of segments) {
+          out.push(s.id, fmtVtt(s.start) + " --> " + fmtVtt(s.end), wrapLines(s.text, 42), "");
+        }
+        return out.join("\n");
+      }
+
+      function buildAudit(segments, confidence) {
+        const issues = [];
+        let deductions = 0;
+        if (confidence !== null && confidence < 0.75) {
+          deductions += 15;
+          issues.push("Review recommended: Request confidence is " + Math.round(confidence * 100) + "% (<75%). Edit domain terms below and submit POST /v1/feedback.");
+        }
+        let cpsSum = 0;
+        let maxCps = 0;
+        let prevEnd = -1;
+        for (const s of segments) {
+          const dur = Math.max(0.01, s.end - s.start);
+          const cps = s.text.trim().length / dur;
+          cpsSum += cps;
+          if (cps > maxCps) maxCps = cps;
+          if (dur < 0.7) { deductions += 8; issues.push("Short flash caption on " + s.id + " (" + dur.toFixed(2) + "s)."); }
+          if (cps > 20) { deductions += 10; issues.push("High reading speed on " + s.id + " (" + cps.toFixed(1) + " CPS > 20)."); }
+          if (prevEnd >= 0 && s.start < prevEnd) { deductions += 12; issues.push("Overlapping timestamp on " + s.id + "."); }
+          prevEnd = Math.max(prevEnd, s.end);
+        }
+        if (!segments.length) {
+          issues.push("No signing segments detected: nothing to audit. Exports remain valid (empty SRT, WEBVTT header only).");
+        }
+        return {
+          avgCps: segments.length ? (cpsSum / segments.length) : 0,
+          maxCps: maxCps,
+          score: segments.length ? Math.max(0, Math.min(100, 100 - deductions)) : 0,
+          issues: issues
+        };
+      }
+
+      function extractMeetingSummary(turns) {
+        const decisions = [];
+        const actions = [];
+        const questions = [];
+        const decisionWords = ["decided to", "agreed", "finalizing", "confirmed", "approved", "we will ship"];
+        for (const t of turns) {
+          const low = t.text.toLowerCase();
+          if (low.indexOf("action item:") !== -1 || /\bwill\s+(verify|run|review|upload|send|update|fix|ship|share)\b/i.test(t.text)) {
+            const parts = t.text.split(/action item\s*:\s*/i);
+            actions.push(parts[parts.length - 1].trim());
+          }
+          if (decisionWords.some(function (kw) { return low.indexOf(kw) !== -1; })) {
+            decisions.push(t.text);
+          }
+          if (t.text.trim().endsWith("?")) {
+            questions.push(t.text);
+          }
+        }
+        return { decisions: decisions, actions: actions, questions: questions };
+      }
+
+      function buildMarkdown(tr, summary) {
+        const lines = [
+          "# SignBridge Studio — Accessible ASL Transcript",
+          "",
+          "- **Translation ID**: " + tr.id,
+          "- **Model**: " + tr.model + " (ase -> en)",
+          "- **Mode**: " + tr.mode,
+          "- **Confidence**: " + ((tr.confidence === null || tr.confidence === undefined || !isFinite(Number(tr.confidence))) ? "N/A" : Math.round(Number(tr.confidence) * 100) + "%"),
+          "",
+          "## Timed Captions",
+          ""
+        ];
+        if (!tr.segments.length) lines.push("_No timed captions were produced for this clip._");
+        for (const s of tr.segments) {
+          lines.push("- **[" + fmtVtt(s.start) + " – " + fmtVtt(s.end) + "]** " + s.text + (s.corrected ? " *(reviewed)*" : ""));
+        }
+        if (summary.actions.length) {
+          lines.push("", "## Action Items", "");
+          for (const a of summary.actions) lines.push("- " + a);
+        }
+        return lines.join("\n") + "\n";
+      }
+
+      function loadScenario(scenarioId, model) {
+        const sc = SCENARIOS[scenarioId] || SCENARIOS.product_standup;
+        document.getElementById("hintInput").value = sc.hint;
+        if (sc.id === "empty_signing") {
+          state.translation = {
+            id: "slrtx_demo_empty_signing", object: "sign.translation", model: model || document.getElementById("modelSelect").value,
+            status: "completed", sign_language: "ase", language: "en", text: "", confidence: null,
+            mode: "DEMO_REPLAY", notice: DEMO_NOTICE, segments: []
+          };
+          state.hearingReplies = [];
+          renderAll();
+          return;
+        }
+        state.translation = {
+          id: "slrtx_demo_" + sc.id,
+          object: "sign.translation",
+          model: model || document.getElementById("modelSelect").value,
+          status: "completed",
+          sign_language: "ase",
+          language: "en",
+          confidence: sc.confidence,
+          mode: "DEMO_REPLAY",
+          notice: DEMO_NOTICE,
+          segments: sc.segments.map(function (s) { return Object.assign({ corrected: false }, s); })
+        };
+        state.hearingReplies = sc.hearing_replies.map(function (r) { return Object.assign({}, r); });
+        renderAll();
+      }
+
+      function renderAll() {
+        const tr = state.translation;
+        if (!tr) return;
+
+        const audit = buildAudit(tr.segments, tr.confidence);
+        const confNum = (tr.confidence === null || tr.confidence === undefined) ? NaN : Number(tr.confidence);
+        document.getElementById("kpiConfidence").textContent = isFinite(confNum) ? Math.round(confNum * 100) + "%" : "N/A";
+        document.getElementById("kpiCps").textContent = audit.avgCps.toFixed(1) + " CPS";
+        document.getElementById("kpiScore").textContent = audit.score + " / 100";
+
+        const auditList = document.getElementById("auditList");
+        auditList.replaceChildren();
+        if (audit.issues.length === 0) {
+          const li = document.createElement("li");
+          li.textContent = "All timed captions pass WCAG / DCMP reading speed (<=20 CPS), line length (<=42 chars), and timestamp continuity checks.";
+          auditList.appendChild(li);
+        } else {
+          for (const issue of audit.issues) {
+            const li = document.createElement("li");
+            li.textContent = issue;
+            auditList.appendChild(li);
+          }
+        }
+
+        const segList = document.getElementById("segmentList");
+        segList.replaceChildren();
+        if (!tr.segments.length) {
+          const note = document.createElement("div");
+          note.className = "empty-note";
+          note.id = "emptySegmentsNote";
+          note.textContent = "No signing segments were detected in this clip. SRT / WebVTT / Markdown exports are still valid (no captions), and the meeting summary stays empty instead of showing errors.";
+          segList.appendChild(note);
+        }
+        for (const seg of tr.segments) {
+          const box = document.createElement("div");
+          box.className = "segment-item" + (seg.corrected ? " corrected" : "");
+
+          const meta = document.createElement("div");
+          meta.className = "segment-meta";
+          meta.textContent = seg.id + "  •  " + fmtVtt(seg.start) + " → " + fmtVtt(seg.end) + (seg.corrected ? "  •  Reviewed & Feedback Ready" : "");
+          box.appendChild(meta);
+
+          const p = document.createElement("p");
+          p.className = "segment-text";
+          p.textContent = seg.text;
+          box.appendChild(p);
+
+          const btnRow = document.createElement("div");
+          btnRow.className = "row";
+
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "small";
+          editBtn.textContent = "Edit & Submit Feedback";
+          editBtn.addEventListener("click", function () {
+            openInlineEditor(box, seg);
+          });
+          btnRow.appendChild(editBtn);
+
+          const goodBtn = document.createElement("button");
+          goodBtn.type = "button";
+          goodBtn.className = "small";
+          goodBtn.textContent = "Mark Accurate";
+          goodBtn.addEventListener("click", function () {
+            sendFeedback(seg.id, "good", null);
+          });
+          btnRow.appendChild(goodBtn);
+
+          box.appendChild(btnRow);
+          segList.appendChild(box);
+        }
+
+        // Meeting timeline & summary
+        const turns = tr.segments.map(function (s) {
+          return { id: s.id, start: s.start, end: s.end, speaker: "ASL Signer (IRIS 5)", modality: "asl_to_text", text: s.text };
+        }).concat(state.hearingReplies.map(function (r) {
+          return { id: r.id, start: r.start, end: r.end, speaker: r.speaker, modality: "text_to_asl", text: r.text };
+        }));
+        turns.sort(function (a, b) { return a.start - b.start; });
+
+        const summary = extractMeetingSummary(turns);
+        document.getElementById("sumTurns").textContent = String(turns.length);
+        document.getElementById("sumAsl").textContent = String(tr.segments.length);
+        document.getElementById("sumActions").textContent = String(summary.actions.length);
+
+        const timeline = document.getElementById("meetingTimeline");
+        timeline.replaceChildren();
+        if (!turns.length) {
+          const note = document.createElement("div");
+          note.className = "empty-note";
+          note.textContent = "No meeting turns yet.";
+          timeline.appendChild(note);
+        }
+        for (const t of turns) {
+          const item = document.createElement("div");
+          item.className = "segment-item";
+          const m = document.createElement("div");
+          m.className = "segment-meta";
+          m.textContent = t.speaker + "  •  " + fmtVtt(t.start) + " → " + fmtVtt(t.end);
+          const p = document.createElement("p");
+          p.className = "segment-text";
+          p.textContent = t.text;
+          item.appendChild(m);
+          item.appendChild(p);
+          timeline.appendChild(item);
+        }
+
+        fillList("decisionsList", summary.decisions, "No explicit decisions detected yet.");
+        fillList("actionsList", summary.actions, "No explicit action items detected yet.");
+        fillList("questionsList", summary.questions, "No open questions detected.");
+
+        // Export preview
+        const preview = document.getElementById("exportPreview");
+        if (state.previewFormat === "srt") {
+          preview.textContent = buildSrt(tr.segments);
+        } else if (state.previewFormat === "vtt") {
+          preview.textContent = buildVtt(tr.segments, tr.notice || ("SignBridge Studio " + tr.model));
+        } else {
+          preview.textContent = buildMarkdown(tr, summary);
+        }
+      }
+
+      function fillList(id, items, emptyText) {
+        const ul = document.getElementById(id);
+        ul.replaceChildren();
+        if (!items.length) {
+          const li = document.createElement("li");
+          li.textContent = emptyText;
+          ul.appendChild(li);
+          return;
+        }
+        for (const text of items) {
+          const li = document.createElement("li");
+          li.textContent = text;
+          ul.appendChild(li);
+        }
+      }
+
+      function openInlineEditor(box, seg) {
+        if (box.querySelector("textarea")) return;
+        const ta = document.createElement("textarea");
+        ta.rows = 2;
+        ta.style.width = "100%";
+        ta.style.marginTop = "0.5rem";
+        ta.value = seg.text;
+        ta.setAttribute("aria-label", "Edit caption for " + seg.id);
+
+        const saveBtn = document.createElement("button");
+        saveBtn.type = "button";
+        saveBtn.className = "primary small";
+        saveBtn.style.marginTop = "0.4rem";
+        saveBtn.textContent = "Save Correction & Send Feedback";
+        saveBtn.addEventListener("click", function () {
+          const next = ta.value.trim();
+          if (!next) return;
+          seg.text = next;
+          seg.corrected = true;
+          sendFeedback(seg.id, "bad", next);
+          renderAll();
+        });
+
+        box.appendChild(ta);
+        box.appendChild(saveBtn);
+        ta.focus();
+      }
+
+      async function sendFeedback(segmentId, rating, correction) {
+        const statusEl = document.getElementById("translateStatus");
+        if (state.publishableKey) {
+          try {
+            const resp = await fetch(SIGN_SPEAK_BASE + "/feedback", {
+              method: "POST",
+              headers: {
+                "Authorization": "Bearer " + state.publishableKey,
+                "Content-Type": "application/json"
+              },
+              body: JSON.stringify({ segment_id: segmentId, rating: rating, correction: correction || undefined })
+            });
+            if (!resp.ok) {
+              handleLiveHttpError(resp.status, "POST /v1/feedback");
+              return;
+            }
+            statusEl.textContent = "Live Sign-Speak POST /v1/feedback recorded for " + segmentId + " (" + rating + ").";
+            return;
+          } catch (err) {
+            statusEl.textContent = "Live feedback network error. Your correction is kept locally; use DEMO_REPLAY if the API stays unreachable.";
+            return;
+          }
+        }
+        statusEl.textContent = "DEMO_REPLAY: Recorded " + rating + " feedback for " + segmentId + (correction ? " with correction." : ".") + " Exported SRT/VTT updated.";
+      }
+
+      function downloadFile(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      }
+
+      // Tabs
+      const tabs = Array.from(document.querySelectorAll('nav.tabs button[role="tab"]'));
+      tabs.forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          tabs.forEach(function (t) {
+            const active = t === tab;
+            t.setAttribute("aria-selected", active ? "true" : "false");
+            const panel = document.getElementById(t.getAttribute("aria-controls"));
+            if (panel) panel.classList.toggle("active", active);
+          });
+        });
+      });
+
+      // Accessibility controls
+      document.getElementById("btnFontUp").addEventListener("click", function () {
+        state.fontScale = Math.min(1.35, +(state.fontScale + 0.1).toFixed(2));
+        document.documentElement.style.setProperty("--font-scale", String(state.fontScale));
+      });
+      document.getElementById("btnFontDown").addEventListener("click", function () {
+        state.fontScale = Math.max(0.85, +(state.fontScale - 0.1).toFixed(2));
+        document.documentElement.style.setProperty("--font-scale", String(state.fontScale));
+      });
+      document.getElementById("btnFontReset").addEventListener("click", function () {
+        state.fontScale = 1;
+        document.documentElement.style.setProperty("--font-scale", "1");
+      });
+      document.getElementById("btnContrast").addEventListener("click", function (e) {
+        const next = !document.documentElement.classList.contains("high-contrast");
+        document.documentElement.classList.toggle("high-contrast", next);
+        e.currentTarget.setAttribute("aria-pressed", String(next));
+      });
+      document.getElementById("btnMotion").addEventListener("click", function (e) {
+        const next = !document.documentElement.classList.contains("reduced-motion");
+        document.documentElement.classList.toggle("reduced-motion", next);
+        e.currentTarget.setAttribute("aria-pressed", String(next));
+      });
+
+      // Translate button
+      function apiBase() {
+        // Same-origin local SignBridge server when served over http(s); static file -> offline demo.
+        return (location.protocol === "http:" || location.protocol === "https:") ? "" : null;
+      }
+
+      function sanitizeLiveSegments(list) {
+        const out = [];
+        (Array.isArray(list) ? list : []).forEach(function (seg, i) {
+          if (!seg || typeof seg !== "object") return;
+          const text = String(seg.text === null || seg.text === undefined ? "" : seg.text).trim().replace(/\s+/g, " ");
+          if (!text) return;
+          const start = Math.max(0, safeNum(seg.start, 0));
+          const end = Math.max(start, safeNum(seg.end, start));
+          out.push({ id: seg.id ? String(seg.id) : ("seg_" + String(i + 1).padStart(2, "0")), start: start, end: end, text: text, corrected: false });
+        });
+        out.sort(function (a, b) { return a.start - b.start; });
+        return out;
+      }
+
+      function applyServerBundle(data) {
+        const tr = data.translation || {};
+        const conf = (tr.confidence === null || tr.confidence === undefined || !isFinite(Number(tr.confidence))) ? null : Number(tr.confidence);
+        state.translation = {
+          id: String(tr.id || "slrtx_live"),
+          object: "sign.translation",
+          model: String(tr.model || document.getElementById("modelSelect").value),
+          status: String(tr.status || "completed"),
+          sign_language: "ase",
+          language: "en",
+          confidence: conf,
+          mode: tr.mode || "live",
+          notice: tr.notice || null,
+          segments: sanitizeLiveSegments(tr.segments)
+        };
+        state.hearingReplies = (data.meeting_turns || []).filter(function (t) { return t.modality === "text_to_asl"; })
+          .map(function (t) { return { id: t.id, start: safeNum(t.start, 0), end: safeNum(t.end, 0), speaker: t.speaker, text: t.text }; });
+        renderAll();
+        return data;
+      }
+
+      function showByokError(title, message) {
+        const banner = document.getElementById("byokErrorBanner");
+        // Never render key material: redact anything that looks like a Sign-Speak key.
+        const safe = String(message || "").replace(/s8k_(sk|pk|admin|cs)_[A-Za-z0-9_\-]+/g, "s8k_$1_[REDACTED]");
+        document.getElementById("byokErrorTitle").textContent = title;
+        document.getElementById("byokErrorMsg").textContent = safe;
+        banner.hidden = false;
+        banner.classList.add("visible");
+      }
+
+      function hideByokError() {
+        const banner = document.getElementById("byokErrorBanner");
+        banner.hidden = true;
+        banner.classList.remove("visible");
+        document.getElementById("byokErrorMsg").textContent = "";
+      }
+
+      function fallbackToDemoReplay(reason) {
+        state.publishableKey = "";
+        state.mode = "DEMO_REPLAY";
+        document.getElementById("byokKey").value = "";
+        document.getElementById("modeBanner").classList.remove("live");
+        document.getElementById("modeBadge").className = "badge badge-warn";
+        document.getElementById("modeBadge").textContent = "DEMO_REPLAY";
+        document.getElementById("modeText").textContent = DEMO_NOTICE;
+        document.getElementById("usageMode").textContent = state.serverMode === "live" ? "SERVER LIVE" : "DEMO";
+        if (reason) document.getElementById("apiConfigStatus").textContent = reason;
+        hideByokError();
+        renderWebrtcHandshake();
+      }
+
+      function handleLiveHttpError(status, where) {
+        const statusEl = document.getElementById("translateStatus");
+        if (status === 401) {
+          showByokError("API key rejected (HTTP 401)", "The publishable key was rejected by Sign-Speak (" + where + "): it is malformed, unknown or revoked. Re-copy an s8k_pk_... key from the Sign-Speak dashboard, or fall back to DEMO_REPLAY.");
+          statusEl.textContent = "Live API error: HTTP 401 (key rejected). See the API Connection panel.";
+        } else if (status === 403) {
+          showByokError("Wrong key type (HTTP 403)", "This key works but is not allowed on " + where + ". Use a publishable s8k_pk_... key in the browser; keep s8k_sk_... keys on the server.");
+          statusEl.textContent = "Live API error: HTTP 403 (wrong key type). See the API Connection panel.";
+        } else if (status === 429) {
+          statusEl.textContent = "Live API rate limit (HTTP 429) on " + where + ". Wait for the Retry-After window and try again, or use DEMO_REPLAY.";
+        } else if (status === 413) {
+          statusEl.textContent = "Live API rejected the media as too large (HTTP 413). Upload via /v1/files (up to 10 GB) or trim the clip.";
+        } else {
+          statusEl.textContent = "Live API error: HTTP " + status + " on " + where + ".";
+        }
+      }
+
+      async function fetchWithTimeout(url, options, timeoutMs) {
+        const ctrl = (typeof AbortController === "function") ? new AbortController() : null;
+        const opts = Object.assign({}, options || {});
+        if (ctrl) opts.signal = ctrl.signal;
+        const timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, timeoutMs || 20000);
+        try {
+          return await fetch(url, opts);
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      async function serverTranslate(payload) {
+        const resp = await fetchWithTimeout("/api/translate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        }, 240000);
+        const data = await resp.json().catch(function () { return {}; });
+        return { ok: resp.ok, status: resp.status, data: data };
+      }
+
+      function describeServerError(status, data) {
+        const err = (data && data.error) || {};
+        const msg = String(err.message || ("HTTP " + status)).replace(/s8k_(sk|pk|admin|cs)_[A-Za-z0-9_\-]+/g, "s8k_$1_[REDACTED]");
+        return "Server returned HTTP " + status + " (" + (err.code || "error") + "): " + msg + (err.action ? " → " + err.action : "");
+      }
+
+      document.getElementById("btnRunTranslate").addEventListener("click", async function () {
+        const scenarioId = document.getElementById("scenarioSelect").value;
+        const model = document.getElementById("modelSelect").value;
+        const videoUrl = document.getElementById("videoUrlInput").value.trim();
+        const hint = document.getElementById("hintInput").value.trim();
+        const statusEl = document.getElementById("translateStatus");
+        const base = apiBase();
+
+        // 1) Raw file upload through the local server (streamed; size guard on both sides)
+        const file = state.selectedFile;
+        if (file && base !== null) {
+          if (file.size > state.maxUploadBytes) {
+            statusEl.textContent = "File too large: " + (file.size / 1048576).toFixed(1) + " MB exceeds the " + (state.maxUploadBytes / 1048576).toFixed(0) + " MB upload limit.";
+            return;
+          }
+          statusEl.textContent = "Uploading " + file.name + " (" + (file.size / 1048576).toFixed(2) + " MB) to local server...";
+          try {
+            const resp = await fetchWithTimeout("/api/upload?filename=" + encodeURIComponent(file.name), {
+              method: "POST",
+              headers: { "Content-Type": file.type || "application/octet-stream" },
+              body: file
+            }, 600000);
+            const data = await resp.json().catch(function () { return {}; });
+            if (!resp.ok) {
+              statusEl.textContent = describeServerError(resp.status, data);
+              return;
+            }
+            if (data.translation) {
+              applyServerBundle(data);
+              statusEl.textContent = "Live Sign-Speak translation completed for uploaded file " + file.name + (data.empty ? " — no signing segments detected." : ".");
+            } else {
+              loadScenario(scenarioId === "empty_signing" ? "product_standup" : scenarioId, model);
+              statusEl.textContent = "DEMO_REPLAY: upload accepted by local server (" + (data.file ? data.file.bytes : file.size) + " bytes, streamed). Loaded scenario " + scenarioId + ".";
+            }
+          } catch (err) {
+            statusEl.textContent = "Upload failed: local server unreachable or timed out.";
+          }
+          return;
+        }
+
+        // 2) Browser BYOK publishable key + HTTPS URL -> direct Sign-Speak call
+        if (state.publishableKey && videoUrl.startsWith("https://")) {
+          statusEl.textContent = "Calling live Sign-Speak POST /v1/sign/translations with " + model + "...";
+          try {
+            const createResp = await fetchWithTimeout(SIGN_SPEAK_BASE + "/sign/translations", {
+              method: "POST",
+              headers: {
+                "Authorization": "Bearer " + state.publishableKey,
+                "Content-Type": "application/json"
+              },
+              body: JSON.stringify({ model: model, input: { url: videoUrl }, hint: hint || undefined, response_format: "json" })
+            }, 30000);
+            const job = await createResp.json().catch(function () { return {}; });
+            if (!createResp.ok) {
+              handleLiveHttpError(createResp.status, "POST /v1/sign/translations");
+              if (createResp.status !== 401 && createResp.status !== 403) {
+                statusEl.textContent = describeServerError(createResp.status, job);
+              }
+              return;
+            }
+            statusEl.textContent = "Live job queued (" + job.id + "). Polling GET /v1/sign/translations/" + job.id + "...";
+            for (let i = 0; i < 60; i++) {
+              await new Promise(function (r) { setTimeout(r, 2000); });
+              const poll = await fetchWithTimeout(SIGN_SPEAK_BASE + "/sign/translations/" + encodeURIComponent(job.id), {
+                headers: { "Authorization": "Bearer " + state.publishableKey }
+              }, 30000);
+              const data = await poll.json().catch(function () { return {}; });
+              if (!poll.ok) { handleLiveHttpError(poll.status, "GET /v1/sign/translations"); return; }
+              if (data.status === "completed") {
+                applyServerBundle({ translation: Object.assign({ mode: "live", notice: null }, data), meeting_turns: [] });
+                statusEl.textContent = "Live Sign-Speak translation completed (" + data.id + ")" + (state.translation.segments.length ? "." : " — no signing segments detected.");
+                return;
+              }
+              if (data.status === "failed" || data.status === "canceled") {
+                throw new Error("Job ended with status " + data.status);
+              }
+            }
+            throw new Error("Polling timed out");
+          } catch (err) {
+            statusEl.textContent = "Live API network error or timeout (" + (err && err.name ? err.name : "error") + "). Check connectivity or fall back to DEMO_REPLAY.";
+            return;
+          }
+        }
+
+        // 3) Local server (DEMO_REPLAY fixtures or server-side live key) when served over HTTP
+        if (base !== null && state.serverOnline) {
+          const payload = { model: model, scenario_id: scenarioId, hint: hint || undefined };
+          if (state.serverMode === "live") {
+            if (!videoUrl.startsWith("https://")) {
+              statusEl.textContent = "Server is in LIVE mode: paste an HTTPS ASL video URL (url inputs up to 2 GB) or choose a local file to upload.";
+              return;
+            }
+            payload.url = videoUrl;
+          }
+          statusEl.textContent = "Requesting /api/translate (" + (state.serverMode || "server") + ")...";
+          try {
+            const r = await serverTranslate(payload);
+            if (!r.ok) {
+              if (r.status === 401 || r.status === 403) {
+                showByokError("Server API key problem (HTTP " + r.status + ")", describeServerError(r.status, r.data) + " Fix SIGN_SPEAK_API_KEY on the server, or restart the server without it to use DEMO_REPLAY.");
+              }
+              statusEl.textContent = describeServerError(r.status, r.data);
+              return;
+            }
+            applyServerBundle(r.data);
+            const n = state.translation.segments.length;
+            statusEl.textContent = (state.translation.mode === "live" ? "Live Sign-Speak" : "DEMO_REPLAY") + " translation loaded (" + scenarioId + ", model=" + model + ", " + n + " caption" + (n === 1 ? "" : "s") + ")." + (n ? " All WCAG/DCMP checks and exports updated." : " No signing segments detected — exports are valid but empty.");
+          } catch (err) {
+            loadScenario(scenarioId, model);
+            statusEl.textContent = "Local server unreachable; used in-page deterministic DEMO_REPLAY (" + scenarioId + ").";
+          }
+          return;
+        }
+
+        // 4) Static offline fallback (GitHub Pages without server)
+        loadScenario(scenarioId, model);
+        statusEl.textContent = "DEMO_REPLAY loaded (" + scenarioId + ", model=" + model + "). All WCAG/DCMP checks and exports updated.";
+      });
+
+      document.getElementById("scenarioSelect").addEventListener("change", function (e) {
+        loadScenario(e.target.value, document.getElementById("modelSelect").value);
+      });
+
+      // Preview format toggles
+      function setPreviewFormat(fmt) {
+        state.previewFormat = fmt;
+        document.getElementById("btnPreviewSrt").setAttribute("aria-pressed", String(fmt === "srt"));
+        document.getElementById("btnPreviewVtt").setAttribute("aria-pressed", String(fmt === "vtt"));
+        document.getElementById("btnPreviewMd").setAttribute("aria-pressed", String(fmt === "md"));
+        renderAll();
+      }
+      document.getElementById("btnPreviewSrt").addEventListener("click", function () { setPreviewFormat("srt"); });
+      document.getElementById("btnPreviewVtt").addEventListener("click", function () { setPreviewFormat("vtt"); });
+      document.getElementById("btnPreviewMd").addEventListener("click", function () { setPreviewFormat("md"); });
+
+      // Downloads
+      document.getElementById("btnDownloadSrt").addEventListener("click", function () {
+        if (state.translation) downloadFile("signbridge.srt", buildSrt(state.translation.segments), "application/x-subrip");
+      });
+      document.getElementById("btnDownloadVtt").addEventListener("click", function () {
+        if (state.translation) downloadFile("signbridge.vtt", buildVtt(state.translation.segments, state.translation.notice || "SignBridge Studio"), "text/vtt");
+      });
+      document.getElementById("btnDownloadMd").addEventListener("click", function () {
+        if (!state.translation) return;
+        const turns = state.translation.segments.map(function (s) { return { text: s.text }; }).concat(state.hearingReplies);
+        downloadFile("signbridge-transcript.md", buildMarkdown(state.translation, extractMeetingSummary(turns)), "text/markdown");
+      });
+      document.getElementById("btnDownloadJson").addEventListener("click", function () {
+        if (state.translation) downloadFile("signbridge.json", JSON.stringify(state.translation, null, 2), "application/json");
+      });
+
+      // Tab 2: Avatar Generation & Speech
+      document.getElementById("btnGenerateAvatar").addEventListener("click", function () {
+        const text = document.getElementById("replyText").value.trim();
+        const avatar = document.getElementById("avatarSelect").value;
+        const bg = document.getElementById("bgSelect").value;
+        const out = document.getElementById("avatarResult");
+        if (!text) { out.textContent = "Please enter a reply first."; return; }
+        const lastEnd = state.hearingReplies.length
+          ? state.hearingReplies[state.hearingReplies.length - 1].end
+          : (state.translation && state.translation.segments.length ? state.translation.segments[state.translation.segments.length - 1].end : 0);
+        const start = +(lastEnd + 0.6).toFixed(1);
+        const end = +(start + Math.max(3.0, text.length / 14)).toFixed(1);
+        state.hearingReplies.push({
+          id: "hear_custom_" + (state.hearingReplies.length + 1),
+          start: start,
+          end: end,
+          speaker: "Hearing Participant → " + avatar + " (" + bg + ")",
+          text: text
+        });
+        out.textContent = (state.publishableKey ? "Live/Ready" : "DEMO_REPLAY") + ": Queued 720p signing avatar (" + avatar + ", bg=" + bg + ") and appended turn to meeting timeline.";
+        renderAll();
+      });
+
+      document.getElementById("btnSpeakTranscript").addEventListener("click", function () {
+        const out = document.getElementById("avatarResult");
+        if (!state.translation) return;
+        const fullText = state.translation.segments.map(function (s) { return s.text; }).join(" ");
+        if ("speechSynthesis" in window && typeof window.SpeechSynthesisUtterance === "function") {
+          window.speechSynthesis.cancel();
+          const u = new window.SpeechSynthesisUtterance(fullText);
+          u.lang = "en-US";
+          window.speechSynthesis.speak(u);
+          out.textContent = "Playing browser preview speech (server live mode uses Sign-Speak POST /v1/audio/speech).";
+        } else {
+          out.textContent = "DEMO_REPLAY: Server live mode calls synchronous Sign-Speak POST /v1/audio/speech (" + fullText.length + " chars).";
+        }
+      });
+
+      // Tab 3: Camera & WebRTC Handshake
+      const webrtcPreview = document.getElementById("webrtcPreview");
+      function renderWebrtcHandshake() {
+        const payload = {
+          endpoint: "POST https://api.sign-speak.com/v1/realtime/client_secrets",
+          mode: state.mode,
+          request_body: {
+            expires_after_seconds: 60,
+            session: {
+              modalities: ["slr"],
+              slr: {
+                model: "iris.5.glance",
+                fps: 15,
+                interim: { model: "iris.5.glimpse", rate_hz: 2 }
+              }
+            }
+          },
+          next_step: "Use minted s8k_cs_... client secret to POST browser WebRTC SDP offer to /v1/realtime/calls"
+        };
+        webrtcPreview.textContent = JSON.stringify(payload, null, 2);
+      }
+
+      document.getElementById("btnMintSecret").addEventListener("click", renderWebrtcHandshake);
+      document.getElementById("btnStartCam").addEventListener("click", async function () {
+        const video = document.getElementById("cameraPreview");
+        const ph = document.getElementById("cameraPlaceholder");
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          ph.textContent = "Camera API not available in this browser context. Use HTTPS video URL or local server upload instead.";
+          return;
+        }
+        try {
+          state.camStream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 360, frameRate: 15 }, audio: false });
+          video.srcObject = state.camStream;
+          video.style.display = "block";
+          ph.textContent = "Camera active (15 FPS ASL framing preview). Ready for WebRTC /v1/realtime/calls.";
+        } catch (err) {
+          ph.textContent = "Camera permission unavailable (" + err.name + "). Offline DEMO_REPLAY remains fully functional.";
+        }
+      });
+      document.getElementById("btnStopCam").addEventListener("click", function () {
+        if (state.camStream) {
+          state.camStream.getTracks().forEach(function (t) { t.stop(); });
+          state.camStream = null;
+        }
+        const video = document.getElementById("cameraPreview");
+        video.srcObject = null;
+        video.style.display = "none";
+        document.getElementById("cameraPlaceholder").textContent = "Camera preview stopped.";
+      });
+
+      // BYOK Publishable key
+      function classifyKeyLocal(key) {
+        const raw = String(key || "").trim();
+        if (!raw) return { kind: "missing" };
+        const m = /^s8k_(sk|pk|admin|cs)_([A-Za-z0-9_\-]+)$/.exec(raw);
+        if (!m || m[2].length < 3) return { kind: "invalid" };
+        return { kind: { sk: "secret", pk: "publishable", admin: "admin", cs: "client_secret" }[m[1]] };
+      }
+
+      document.getElementById("btnApplyKey").addEventListener("click", async function () {
+        const input = document.getElementById("byokKey");
+        const key = input.value.trim();
+        const status = document.getElementById("apiConfigStatus");
+        const info = classifyKeyLocal(key);
+        if (info.kind !== "publishable") {
+          // Clear the field so rejected key text never lingers in the DOM.
+          input.value = "";
+          state.publishableKey = "";
+          const messages = {
+            missing: "No key entered. Paste a browser publishable key (s8k_pk_...) or keep using DEMO_REPLAY.",
+            invalid: "Invalid key format. Browser BYOK accepts only Sign-Speak publishable keys that start with s8k_pk_ followed by the key body. Check for typos, spaces or truncation.",
+            secret: "That is a SECRET key (s8k_sk_...). Never paste secret keys into a browser. Set SIGN_SPEAK_API_KEY on the Python server instead, or use an s8k_pk_... publishable key here.",
+            admin: "Admin keys (s8k_admin_...) cannot run inference and must never be used in a browser. Use an s8k_pk_... publishable key.",
+            client_secret: "Client secrets (s8k_cs_...) only open one real-time call. Use an s8k_pk_... publishable key for REST calls."
+          };
+          state.mode = "DEMO_REPLAY";
+          document.getElementById("modeBanner").classList.remove("live");
+          document.getElementById("modeBadge").className = "badge badge-warn";
+          document.getElementById("modeBadge").textContent = "DEMO_REPLAY";
+          document.getElementById("modeText").textContent = DEMO_NOTICE;
+          showByokError("Key not accepted — staying in DEMO_REPLAY", messages[info.kind] || messages.invalid);
+          status.textContent = "Key rejected by format check. DEMO_REPLAY remains active ($0, fully functional).";
+          return;
+        }
+        hideByokError();
+        state.publishableKey = key;
+        input.value = "";
+        state.mode = "live";
+        document.getElementById("modeBanner").classList.add("live");
+        document.getElementById("modeBadge").className = "badge badge-ok";
+        document.getElementById("modeBadge").textContent = "LIVE BYOK";
+        document.getElementById("modeText").textContent = "Connected to https://api.sign-speak.com/v1 with Publishable Key (s8k_pk_...).";
+        document.getElementById("usageMode").textContent = "LIVE";
+        status.textContent = "Publishable key format OK. Paste an HTTPS ASL video URL in Tab 1 to call live Sign-Speak IRIS 5. If the key is revoked, a 401/403 banner will offer instant DEMO_REPLAY fallback.";
+        renderWebrtcHandshake();
+      });
+
+      document.getElementById("btnBannerFallback").addEventListener("click", function () {
+        fallbackToDemoReplay("Fell back to deterministic DEMO_REPLAY mode ($0 cost).");
+      });
+
+      document.getElementById("btnClearKey").addEventListener("click", function () {
+        fallbackToDemoReplay("Reset to deterministic DEMO_REPLAY mode ($0 cost).");
+      });
+
+      // File guard: client-side size validation before any upload
+      document.getElementById("videoFileInput").addEventListener("change", function (e) {
+        const f = e.target.files && e.target.files[0] ? e.target.files[0] : null;
+        const out = document.getElementById("fileGuardStatus");
+        state.selectedFile = null;
+        if (!f) { out.textContent = "No file selected. Large files are size-checked before upload."; return; }
+        if (f.size === 0) { out.textContent = "Selected file is empty (0 bytes). Choose a valid ASL video."; e.target.value = ""; return; }
+        if (f.size > state.maxUploadBytes) {
+          out.textContent = "File too large: " + f.name + " is " + (f.size / 1048576).toFixed(1) + " MB; the limit is " + (state.maxUploadBytes / 1048576).toFixed(0) + " MB. Trim or compress it, or use an HTTPS URL (up to 2 GB).";
+          e.target.value = "";
+          return;
+        }
+        state.selectedFile = f;
+        out.textContent = "Ready to upload: " + f.name + " (" + (f.size / 1048576).toFixed(2) + " MB) — within the " + (state.maxUploadBytes / 1048576).toFixed(0) + " MB limit. Click Run ASL → Subtitles.";
+      });
+
+      // Discover local server mode (skipped for file:// static demo)
+      async function detectServer() {
+        // Only probe /api/health when opened through the local SignBridge server itself;
+        // static hosts (GitHub Pages, QA static server) would otherwise log a 404 asset error.
+        if (apiBase() === null) return;
+        const qp = new URLSearchParams(location.search);
+        // The local SignBridge server injects window.__SIGNBRIDGE_SERVER__ into the HTML it serves.
+        if (window.__SIGNBRIDGE_SERVER__ !== true && qp.get("server") !== "1") return;
+        try {
+          const resp = await fetchWithTimeout("/api/health", {}, 5000);
+          if (!resp.ok) { state.serverOnline = false; return; }
+          const h = await resp.json();
+          state.serverOnline = true;
+          state.serverMode = h.mode;
+          if (h.limits && h.limits.raw_upload_bytes) state.maxUploadBytes = Number(h.limits.raw_upload_bytes) || state.maxUploadBytes;
+          if (h.is_live) {
+            document.getElementById("modeBadge").className = "badge badge-ok";
+            document.getElementById("modeBadge").textContent = "SERVER LIVE";
+            document.getElementById("modeText").textContent = "Local server is running in LIVE mode with SIGN_SPEAK_API_KEY (key kept server-side).";
+            document.getElementById("modeBanner").classList.add("live");
+            document.getElementById("usageMode").textContent = "SERVER LIVE";
+          }
+          if (h.key && h.is_live && !h.key.ok_for_server) {
+            showByokError("Server key configuration problem", "The server's SIGN_SPEAK_API_KEY is not usable: " + h.key.message);
+          }
+        } catch (err) {
+          state.serverOnline = false;
+        }
+      }
+
+      // Boot
+      loadScenario("product_standup", "iris.5.glance");
+      detectServer();
+      renderWebrtcHandshake();
+    })();
+  </script>
+</body>
+</html>
