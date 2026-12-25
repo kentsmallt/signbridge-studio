@@ -250,3 +250,60 @@ def test_live_generation_feedback_speech_and_realtime_headers() -> None:
     rt = client.create_realtime_client_secret(final_model="iris.5.glance", interim_model="iris.5.glimpse", enable_sad=True)
     assert rt["client_secret"]["value"] == "s8k_cs_xyz"
     assert seen[-1][3] == "sign-activity-detection"
+
+
+def test_get_usage_sends_default_start_time_30_days_ago(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Live GET /v1/usage must include start_time (API returns 400 without it)."""
+    import datetime as dt
+    import urllib.parse
+
+    seen: list[str] = []
+
+    def fake_transport(req: urllib.request.Request, timeout: float) -> tuple[int, dict[str, str], bytes]:
+        seen.append(req.full_url)
+        body = {
+            "object": "usage_report",
+            "data": [{"input_seconds": 72.553, "credits": 0.505, "requests": 3}],
+            "quota": {"input_seconds": {"limit_seconds": 36000.0, "used_seconds": 72.553}, "period": "rolling_30d"},
+        }
+        return 200, {"content-type": "application/json"}, json.dumps(body).encode()
+
+    monkeypatch.delenv("SIGN_SPEAK_API_KEY", raising=False)
+    client = SignSpeakClient(api_key="s8k_sk_" + "x" * 24, transport=fake_transport)
+    before = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=30)
+    report = client.get_usage()
+    after = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=30)
+
+    assert len(seen) == 1
+    parts = urllib.parse.urlsplit(seen[0])
+    assert parts.path == "/v1/usage"
+    params = urllib.parse.parse_qs(parts.query)
+    assert "start_time" in params and len(params["start_time"]) == 1
+    value = params["start_time"][0]
+    assert value.isdigit(), "live API requires Unix seconds"
+    parsed = dt.datetime.fromtimestamp(int(value), tz=dt.timezone.utc)
+    assert before - dt.timedelta(seconds=5) <= parsed <= after + dt.timedelta(seconds=5)
+    assert report.mode == "live"
+    assert report.requests_count == 3
+    assert report.input_seconds_used == pytest.approx(72.55)
+
+
+def test_get_usage_accepts_explicit_start_time(monkeypatch: pytest.MonkeyPatch) -> None:
+    import datetime as dt
+    import urllib.parse
+
+    seen: list[str] = []
+
+    def fake_transport(req: urllib.request.Request, timeout: float) -> tuple[int, dict[str, str], bytes]:
+        seen.append(req.full_url)
+        return 200, {"content-type": "application/json"}, json.dumps({"object": "usage_report", "data": []}).encode()
+
+    monkeypatch.delenv("SIGN_SPEAK_API_KEY", raising=False)
+    client = SignSpeakClient(api_key="s8k_sk_" + "x" * 24, transport=fake_transport)
+    client.get_usage(start_time="2026-12-01T00:00:00Z")
+    params = urllib.parse.parse_qs(urllib.parse.urlsplit(seen[0]).query)
+    # ISO-8601 input is converted to Unix seconds, which the live API requires.
+    assert params["start_time"] == [str(int(dt.datetime(2026, 12, 1, tzinfo=dt.timezone.utc).timestamp()))]
+    client.get_usage(start_time=1795588740)
+    params = urllib.parse.parse_qs(urllib.parse.urlsplit(seen[1]).query)
+    assert params["start_time"] == ["1795588740"]

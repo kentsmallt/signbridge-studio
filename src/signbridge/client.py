@@ -407,6 +407,25 @@ def _default_transport(req: urllib.request.Request, timeout: float) -> tuple[int
         ) from exc
 
 
+def _usage_start_time_unix(start_time: str | int | float | None) -> int:
+    """Normalize a /v1/usage start_time to Unix seconds (default: 30 days ago, UTC)."""
+    if start_time is None:
+        return int((_dt.datetime.now(_dt.timezone.utc) - _dt.timedelta(days=30)).timestamp())
+    if isinstance(start_time, (int, float)):
+        return int(start_time)
+    text = str(start_time).strip()
+    if text.isdigit():
+        return int(text)
+    iso = text[:-1] + "+00:00" if text.endswith("Z") else text
+    try:
+        dt = _dt.datetime.fromisoformat(iso)
+    except ValueError as exc:
+        raise ValueError("start_time must be Unix seconds or an ISO-8601 datetime") from exc
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=_dt.timezone.utc)
+    return int(dt.timestamp())
+
+
 class SignSpeakClient:
     """Dual-mode client for Sign-Speak REST API v1.
 
@@ -1306,10 +1325,16 @@ class SignSpeakClient:
             for item in (raw.get("data") or [])
         ]
 
-    def get_usage(self) -> UsageReport:
+    def get_usage(self, start_time: str | int | float | None = None) -> UsageReport:
+        """GET /v1/usage.
+
+        The API requires ``start_time`` as Unix seconds (ISO-8601 is rejected with HTTP 400).
+        Defaults to 30 days ago (UTC); ``start_time`` may be Unix seconds or a UTC ISO-8601 string.
+        """
         if not self.is_live:
             return build_demo_usage()
-        raw = self._request_json("GET", "/usage")
+        query = urllib.parse.urlencode({"start_time": str(_usage_start_time_unix(start_time))})
+        raw = self._request_json("GET", f"/usage?{query}")
         quota = raw.get("quota") or {}
         input_q = quota.get("input_seconds") or {}
         rows = raw.get("data") or []

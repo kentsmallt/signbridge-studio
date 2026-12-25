@@ -97,9 +97,8 @@ MIT License — see [LICENSE](./LICENSE).
 
 ### Verification commands
 ```bash
-pytest -v -W error                                   # 62 passed incl. headless-Chrome E2E
+pytest -v -W error                                   # 64 passed incl. headless-Chrome E2E
 python3 scripts/e2e_headless.py --report artifacts/e2e_report.json   # CDP E2E, 43 checks
-python3 /workspace/money-swarm/qa-redteam/qa_html_gate.py docs/index.html
 ```
 
 ### One-command 1080p demo recording
